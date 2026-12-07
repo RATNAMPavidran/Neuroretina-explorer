@@ -216,7 +216,6 @@ const D=[
 
 {n:"IV · Genetics",h:"Genetics",i:"From visual proteins to cytoskeleton",q:[
 {q:"Roughly how many genes are linked to inherited retinal diseases?",o:["Fewer than 10 genes","Roughly 30 genes in total","More than 350 genes","Nearly 20,000 genes"],a:2,e:"Over 350 genes and loci are listed in RetNet, and the number keeps growing: this is why panel or exome sequencing is used."},
-{q:"IFT140 encodes…",o:["A cone opsin, the color pigment","Rhodopsin, the rod visual pigment","An intraflagellar transport protein","A tubulin, a microtubule subunit"],a:2,e:"IFT140 is a ciliopathy gene: it encodes a component of intraflagellar transport, which carries proteins along the photoreceptor cilium. Its variants cause retinitis pigmentosa, sometimes with kidney and skeletal anomalies (Mainzer-Saldino syndrome)."},
 {q:"True or false: the photoreceptor outer segment is a highly modified primary cilium.",o:["True","False"],a:0,e:"Hence the many “ciliopathies”: proteins of the connecting cilium and microtubules are essential to photoreceptors."},
 {q:"What is the usual inheritance of multisystemic ciliopathies?",o:["Autosomal dominant","Autosomal recessive","X-linked recessive","Mitochondrial maternal"],a:1,e:"Most multisystemic ciliopathies (Bardet-Biedl, Joubert, Senior-Løken syndromes…) are autosomal recessive: the patient carries two variants, one on each allele. TUBB4B is a notable exception, with dominant variants that usually arise de novo."}]},
 
@@ -250,7 +249,7 @@ function nowS(){return Date.now()+(CODE?(window.firebaseOffset||0):0)}
 try{if(sessionStorage.getItem("nrT")==="1"){TEACH=true;HOME=sessionStorage.getItem("nrH")==="1"}}catch(e){}
 if(location.hash==="#teacher"&&!TEACH)TL=true;
 try{const L=JSON.parse(localStorage.getItem("irdq")||"null");if(L&&L.name){const a=mig(JSON.parse(L.ans));NAME=L.name;CODE=L.code||"";PID=L.pid||"";Object.assign(st,a.st);Object.assign(pick,a.pick);Object.assign(ord,a.ord);window._ra=a}}catch(e){}
-addEventListener("beforeunload",e=>{if(!NOWARN&&NAME&&T0&&!ENDED&&Object.keys(st).length<tot){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(NOWARN||!NAME)return;const inGame=CODE&&!LOBBY&&!ENDED;if(inGame||(T0&&!ENDED&&Object.keys(st).length<tot)){e.preventDefault();e.returnValue=""}});
 
 /* ---------- connexion Firebase ---------- */
 function ready(){READY=true;const b=document.getElementById("go");if(b){b.disabled=false;b.textContent="Join"}fbStatus()}
@@ -308,13 +307,14 @@ function updateLobby(){const n=document.getElementById("lbn"),l=document.getElem
  n.innerHTML="<b>"+L.length+"</b> player"+(L.length===1?"":"s")+" in the room";
  l.innerHTML=L.map(r=>`<span class="pc"${r.id===PID?' style="border-color:var(--wine);font-weight:bold"':""}>${esc(r.name)}</span>`).join("")}
 async function goMenu(){
+ if(CODE&&!LOBBY&&!ENDED){alert("You cannot leave a game in progress. Your result stays in the ranking until the game ends.");return}
  const prog=Object.keys(st).length>0||sT()>0;
  const msg=(CODE&&!ENDED)?"Return to the main menu? You will leave this game and your progress will be lost.":(prog?"Return to the main menu? Your progress on this device will be cleared.":"");
  if(msg&&!confirm(msg))return;
  /* en cours de partie on se retire du classement ; une fois la partie finie, le résultat reste chez l'enseignant */
- if(CODE&&PID&&!ENDED){try{await fbApi("s/"+CODE+"/p/"+PID,"PUT",null)}catch(e){}}
+ if(CODE&&PID&&!ENDED&&LOBBY){try{await fbApi("s/"+CODE+"/p/"+PID,"PUT",null)}catch(e){}}
  stale("")}
-async function leave(){try{await fbApi("s/"+CODE+"/p/"+PID,"PUT",null)}catch(e){}stale("")}
+async function leave(){if(!LOBBY)return;try{await fbApi("s/"+CODE+"/p/"+PID,"PUT",null)}catch(e){}stale("")}
 function drawWelcome(){document.getElementById("nav").innerHTML="";document.getElementById("pb").style.width="0";let msg="";try{msg=sessionStorage.getItem("nrmsg")||"";sessionStorage.removeItem("nrmsg")}catch(e){}
  document.getElementById("m").innerHTML=`<h2>Welcome</h2><div class="card"><p class="q">Join a game</p><p class="fbs" id="fbs"></p><input id="ic" class="inp" placeholder="Game code" maxlength="6" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')joinGame()"><input id="nm" class="inp" placeholder="First name and last name" autocomplete="name" onkeydown="if(event.key==='Enter')joinGame()"><p class="small" id="ierr" style="color:var(--ko);min-height:1.4em;margin:0 0 8px">${esc(msg)}</p><button class="btn" id="go" onclick="joinGame()" style="width:100%"${READY?"":" disabled"}>${READY?"Join":"Connecting…"}</button><p class="small" style="margin:12px 0 0">or <a href="#" onclick="startSolo();return false">play solo</a> (no ranking) · <a href="#" onclick="tLogin();return false">👩‍🏫 ${TEACH?"Teacher space":"Teacher"}</a></p></div>`;
  try{const g=new URLSearchParams(location.search).get("g");if(g)document.getElementById("ic").value=g.toUpperCase().slice(0,6)}catch(e){}fbStatus()}
@@ -419,7 +419,7 @@ function copyR(){const ta=document.getElementById("rt");ta.select();const done=(
 if(navigator.clipboard)navigator.clipboard.writeText(ta.value).then(done,()=>{document.execCommand("copy");done()});else{document.execCommand("copy");done()}}
 
 const key=(s,i)=>s+"-"+i,tot=D.reduce((a,s)=>a+s.q.length,0);
-let NRS=0,B={n:0,g:0,w:0,d:0,m:0,c:0};const SMAX=[8,9,8,4,6,2],RM=["I","II","III","IV","V","VI"];function sW(){return Math.max(xP,B.w)}function sN(){return Math.max(NRS,B.n)}function sG(){return Math.max(tgP,B.g)}let T0=0,TM=null,LT=0,LP=0;if(window._ra){const a=window._ra;B.n=a.ns||0;B.g=a.gs||0;B.w=a.ws||0;B.d=a.ds||0;B.m=a.ms||0;B.c=a.cs||0;T0=a.t0||0;TM=a.tm==null?null:a.tm;LT=a.lt||0;LP=a.lp||0;if(NAME&&CODE&&!T0)LOBBY=true}function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(c).padStart(2,"0")}
+let NRS=0,B={n:0,g:0,w:0,d:0,m:0,c:0};const SMAX=[8,9,8,3,6,2],RM=["I","II","III","IV","V","VI"];function sW(){return Math.max(xP,B.w)}function sN(){return Math.max(NRS,B.n)}function sG(){return Math.max(tgP,B.g)}let T0=0,TM=null,LT=0,LP=0;if(window._ra){const a=window._ra;B.n=a.ns||0;B.g=a.gs||0;B.w=a.ws||0;B.d=a.ds||0;B.m=a.ms||0;B.c=a.cs||0;T0=a.t0||0;TM=a.tm==null?null:a.tm;LT=a.lt||0;LP=a.lp||0;if(NAME&&CODE&&!T0)LOBBY=true}function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(c).padStart(2,"0")}
 function tmrSec(){return TM!=null?TM:(T0?Math.round((nowS()-T0)/1000):0)}
 function tick(){if(TEACH)tTick();
 if(CODE&&!ENDED&&T0&&CFG.limit>0&&nowS()>=T0+CFG.limit*6e4)onState();
@@ -433,7 +433,7 @@ const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.r
 function mountNR(){const f=document.getElementById("nrf");if(!f)return;f.srcdoc=document.getElementById("nrsrc").textContent.replace(/<\\\/script/g,"</script");
 const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.max(300,Math.ceil(d.body.getBoundingClientRect().height)+4)+"px"}catch(e){}};
 f.onload=()=>{try{const g=gm("n");if(g&&f.contentWindow.__set)f.contentWindow.__set(g)}catch(e){}fit();const iv=setInterval(()=>{if(document.body.contains(f)){fit();try{const gs=f.contentWindow.__get&&f.contentWindow.__get();if(gs){const j=JSON.stringify(gs);if(j!==NRJ){NRJ=j;NRG=gs;persist()}}}catch(e){}try{const v=parseInt(f.contentDocument.getElementById("p").textContent)||0;const np=document.getElementById("np");if(np)np.textContent=v;if(v>NRS&&!ENDED){NRS=v;save()}}catch(e){}}else clearInterval(iv)},600)}}
-const TG=[["CEP290","Cilium transition zone","Leber congenital amaurosis"],["IFT140","Intraflagellar transport subunit","Retinitis pigmentosa"],["BBS1","Ciliary transport (BBSome)","Bardet-Biedl syndrome"],["TUBB4B","Microtubule subunit","Eye, ear and airway ciliopathies"]];
+const TG=[["CEP290","Cilium transition zone","Leber congenital amaurosis"],["BBS1","Ciliary transport (BBSome)","Bardet-Biedl syndrome"],["TUBB4B","Microtubule subunit","Eye, ear and airway ciliopathies"]];
 const TGC=["#2f6b3a","#1f5f8b","#8e2335","#b57a00","#5a3d8a","#00796b"];
 let tgO=null,tgS=[-1,-1,-1],tgD={},tgM={},tgP=0,tgE=0,tgBad=false,tgBusy=false,tgFb="";
 function tgInit(){GI.g=1;tgInit0();const g=gm("g");if(g&&g.o){tgO=g.o;tgD=g.d||{};tgM=g.m||{};tgP=g.p||0;tgE=g.e||0}}
@@ -514,7 +514,7 @@ function mInit(){GI.m=1;const g=gm("m");if(g&&g.o&&g.o.length){mO=g.o;mI=g.i||0;
 function mRender(){const el=document.getElementById("mg");if(!el)return;document.getElementById("mp").textContent=mP;
 if(mI>=MT.length){el.innerHTML='<p class="xw-q win">🎉 All statements done · ⭐ '+mP+' / '+MT.length+'</p>';return}
 const t=MT[mO[mI]],ok=mA===t[1];
-el.innerHTML='<div class="m-c">'+esc(t[0])+'</div>'+(mA<0?'<div class="m-r"><button class="m-b" onclick="mTap(1)">✅ Fact</button><button class="m-b" onclick="mTap(0)">❌ Myth</button></div>':'<div class="m-x '+(ok?'win':'lose')+'"><b>'+(ok?'✓ Correct. ':'✗ Not quite. ')+'</b>'+esc(t[2])+'</div><button class="btn" onclick="mNext()">'+(mI===MT.length-1?'Finish':'Next')+'</button>')+'<p class="tg-fb">'+(mI+(mA>=0?1:0))+' / '+MT.length+' answered</p>'}
+el.innerHTML='<div class="m-c">'+esc(t[0])+'</div>'+(mA<0?'<div class="m-r"><button class="m-b" onclick="mTap(1)">✅ Fact</button><button class="m-b" onclick="mTap(0)">❌ Myth</button></div>':'<div class="m-x '+(ok?'win':'lose')+'"><b>'+(ok?'✓ Correct. ':'✗ Not quite. ')+'</b>'+esc(t[2])+'</div>'+(mI===MT.length-1?'<p class="xw-q win">🎉 All statements done · ⭐ '+mP+' / '+MT.length+'</p>':'<button class="btn" onclick="mNext()">Next</button>'))+'<p class="tg-fb">'+(mI+(mA>=0?1:0))+' / '+MT.length+' answered</p>'}
 function mTap(v){if(mA>=0)return;mA=v;if(v===MT[mO[mI]][1]){mP++;save()}mRender()}
 function mNext(){mI++;mA=-1;mRender()}
 const CT=[{o:["Retinitis pigmentosa","Stargardt disease","Usher syndrome","Achromatopsia"],a:2,c:["A teenager sees poorly at night, has tunnel vision and has had hearing loss since early childhood.","Fundus: pigment deposits in the mid-periphery and narrowed retinal vessels.","Genetic test: two variants in USH2A."],e:"Night blindness and tunnel vision (retinitis pigmentosa) with hearing loss: Usher syndrome."}];
@@ -576,7 +576,7 @@ if(LOBBY){drawLobby();showNR();return}
 if(cur===D.length+1&&!(CODE&&CFG.showRank))cur=D.length;
 const n=Object.keys(st).length,ok=Object.values(st).filter(Boolean).length;
 document.getElementById("pb").style.width=(n/tot*100)+"%";
-let t='<button class="home" onclick="goMenu()">🏠 Menu</button>';D.forEach((s,i)=>t+='<button class="'+(i===cur?"on":"")+'" onclick="go('+i+')">'+s.n+'</button>');
+let t=(CODE&&!ENDED)?'':'<button class="home" onclick="goMenu()">🏠 Menu</button>';D.forEach((s,i)=>t+='<button class="'+(i===cur?"on":"")+'" onclick="go('+i+')">'+s.n+'</button>');
 t+='<button class="'+(cur===D.length?"on":"")+'" onclick="go('+D.length+')">★ Take home</button>';
 if(CODE&&CFG.showRank)t+='<button class="'+(cur===D.length+1?"on":"")+'" onclick="go('+(D.length+1)+')">🏆 Ranking</button>';
 document.getElementById("nav").innerHTML=t;
